@@ -1,11 +1,9 @@
 package it.itzcrih.coralwinter.utils;
 
 import it.itzcrih.coralwinter.CoralWinter;
-import org.bukkit.Effect;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.block.Block;
-import org.bukkit.enchantments.Enchantment;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -21,54 +19,50 @@ import java.util.List;
 public class SnowUtils {
 
     public static boolean canBreakSnowBlock(Player player, Block block) {
-        String spadeTypeName = CoralWinter.getConfigLoader().getConfig().getString("santashovel.type");
-        Material spadeType = Material.getMaterial(spadeTypeName);
-        Material heldItem = player.getInventory().getItemInHand().getType();
-
-        if (heldItem == spadeType) {
-            return block.getType() == Material.SNOW_BLOCK || block.getType() == Material.SNOW;
-        }
-        return false;
+        return player.getInventory().getItemInHand().getType() == SantaShovel.getType()
+                && (block.getType() == Material.SNOW_BLOCK || block.getType() == Material.SNOW);
     }
 
     public static void giveSnowball(Player player) {
-        if (CoralWinter.getConfigLoader().getConfig().getBoolean("snowball.enable_limit")) {
+        FileConfiguration config = CoralWinter.getConfigLoader().getConfig();
+
+        if (config.getBoolean("snowball.enable_limit")) {
             int totalSnowballs = 0;
             for (ItemStack item : player.getInventory().getContents()) {
-                if (item != null && item.getType() == Material.SNOW_BALL) {
+                if (item != null && item.getType() == Compat.snowball()) {
                     totalSnowballs += item.getAmount();
                 }
             }
 
-            double maxLimit = CoralWinter.getConfigLoader().getConfig().getDouble("snowball.max_limit");
-            if (totalSnowballs >= maxLimit) {
-                player.sendMessage(ChatUtils.colorize(CoralWinter.getConfigLoader().getMessages().getString("errors.maximum_amount")));
+            if (totalSnowballs >= config.getInt("snowball.max_limit")) {
+                player.sendMessage(CoralWinter.getConfigLoader().getMessage("errors.maximum_amount"));
                 return;
             }
         }
 
-        player.playSound(player.getLocation(), Sound.DIG_SNOW, 1.0f, 1.0f);
-        player.playSound(player.getLocation(),
-                Sound.valueOf(CoralWinter.getConfigLoader().getConfig().getString("santashovel.sound_when_breaking")),
-                1.0f, 2.0f);
-        player.getWorld().spigot().playEffect(player.getLocation(), Effect.SNOWBALL_BREAK, 26, 0, 0.2F, 0.5F, 0.2F, 0.2F, 12, 387);
+        Compat.play(player, Compat.Audio.DIG_SNOW, 1.0f);
+        playBreakSound(player, config.getString("santashovel.sound_when_breaking"));
+        Compat.show(player.getLocation(), Compat.Visual.SNOW_BURST, 0.2F, 0.5F, 0.2F, 0.2F, 12);
 
-        ItemStack snowball = new ItemStack(Material.SNOW_BALL, 1);
+        ItemStack snowball = new ItemStack(Compat.snowball(), 1);
         ItemMeta meta = snowball.getItemMeta();
-        if (meta != null) {
-            String displayName = CoralWinter.getConfigLoader().getConfig().getString("snowball.display_name");
-            List<String> lore = CoralWinter.getConfigLoader().getConfig().getStringList("snowball.lore");
+        meta.setDisplayName(ChatUtils.colorize(config.getString("snowball.display_name")));
 
-            meta.setDisplayName(displayName != null ? ChatUtils.colorize(displayName) : "Snowball");
-            if (lore != null && !lore.isEmpty()) {
-                meta.setLore(ChatUtils.colorize(lore));
-            }
-            if (CoralWinter.getConfigLoader().getConfig().getBoolean("snowball.enable_glow")) {
-                meta.addEnchant(Enchantment.DURABILITY, 1, true);
-            }
+        List<String> lore = config.getStringList("snowball.lore");
+        if (!lore.isEmpty()) {
+            meta.setLore(ChatUtils.colorize(lore));
+        }
+        if (config.getBoolean("snowball.enable_glow")) {
+            Compat.addGlow(meta, 1);
         }
 
         snowball.setItemMeta(meta);
         player.getInventory().addItem(snowball);
+    }
+
+    private static void playBreakSound(Player player, String name) {
+        if (!Compat.play(player, name, 2.0f)) {
+            CoralWinter.getInstance().getLogger().warning("Invalid sound in santashovel.sound_when_breaking: " + name);
+        }
     }
 }

@@ -1,22 +1,23 @@
 package it.itzcrih.coralwinter;
 
-import com.comphenix.protocol.PacketType;
-import com.comphenix.protocol.ProtocolLibrary;
-import com.comphenix.protocol.ProtocolManager;
-import com.comphenix.protocol.events.PacketContainer;
-import com.comphenix.protocol.wrappers.EnumWrappers;
+import it.itzcrih.coralwinter.advent.AdventCalendar;
 import it.itzcrih.coralwinter.commands.CoralWinterCommand;
 import it.itzcrih.coralwinter.commands.CoralWinterTab;
 import it.itzcrih.coralwinter.config.ConfigLoader;
+import it.itzcrih.coralwinter.config.DataStore;
+import it.itzcrih.coralwinter.listeners.OffHandListener;
 import it.itzcrih.coralwinter.listeners.PlayerListener;
+import it.itzcrih.coralwinter.listeners.SnowballListener;
+import it.itzcrih.coralwinter.utils.Compat;
+import it.itzcrih.coralwinter.utils.TemporarySnow;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
+import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitRunnable;
 
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * <a href="https://github.com/itzCrih/CoralWinter">CoralWinter</a>
@@ -28,111 +29,94 @@ import java.util.Random;
  */
 
 public final class CoralWinter extends JavaPlugin {
+    private static final String[] BANNER = {
+            "_________                     .__  __      __.__        __                ",
+            "\\_   ___ \\  ________________  |  |/  \\    /  \\__| _____/  |_  ___________ ",
+            "/    \\  \\/ /  _ \\_  __ \\__  \\ |  |\\   \\/\\/   /  |/    \\   __\\/ __ \\_  __ \\",
+            "\\     \\___(  <_> )  | \\// __ \\|  |_\\        /|  |   |  \\  | \\  ___/|  | \\/",
+            " \\______  /\\____/|__|  (____  /____/\\__/\\  / |__|___|  /__|  \\___  >__|   ",
+            "        \\/                  \\/           \\/          \\/          \\/       "
+    };
+
     private static CoralWinter instance;
     private static ConfigLoader config;
-    private ProtocolManager protocolManager;
+
+    private DataStore dataStore;
+    private TemporarySnow temporarySnow;
+    private PlayerListener playerListener;
+    private AdventCalendar adventCalendar;
 
     @Override
     public void onEnable() {
-        getLogger().info("Starting CoralWinter v" + getDescription().getVersion() + "...");
+        instance = this;
+        if (!checkPluginYML()) return;
 
-        initConfig();
-        checkPluginYML();
+        config = new ConfigLoader(this);
+        dataStore = new DataStore(this);
+        temporarySnow = new TemporarySnow(this);
+        adventCalendar = new AdventCalendar(this, dataStore);
+        playerListener = new PlayerListener(this, temporarySnow, adventCalendar);
 
-        if (config.getConfig().getBoolean("snow_fall.enabled")) {
-            getLogger().info("Snowfall is enabled in the configuration, searching ProtocolLib...");
-            if (Bukkit.getPluginManager().getPlugin("ProtocolLib") != null) {
-                protocolManager = ProtocolLibrary.getProtocolManager();
+        CoralWinterCommand command = new CoralWinterCommand(this, playerListener, adventCalendar, dataStore, temporarySnow);
+        PluginCommand pluginCommand = getCommand("coralwinter");
+        pluginCommand.setExecutor(command);
+        pluginCommand.setTabCompleter(new CoralWinterTab());
 
-                getLogger().info(ChatColor.GREEN + "[OK] ProtocolLib detected!");
-                getServer().getConsoleSender().sendMessage(ChatColor.GREEN + "Hooked into ProtocolLib and running successfully!");
+        Bukkit.getPluginManager().registerEvents(playerListener, this);
+        Bukkit.getPluginManager().registerEvents(new SnowballListener(this, temporarySnow, dataStore), this);
+        Bukkit.getPluginManager().registerEvents(adventCalendar, this);
+        OffHandListener.register(this);
 
-                new BukkitRunnable() {
-                    @Override
-                    public void run() {
-                        makeItSnow();
-                    }
-                }.runTaskTimer(this, 0, 20);
-            } else {
-                getLogger().warning("[!] ProtocolLib not found!");
-                getServer().getConsoleSender().sendMessage(ChatColor.RED + "If you want snowfall to work you need to install it.");
-            }
+        Bukkit.getScheduler().runTaskTimer(this, this::makeItSnow, 20L, 20L);
+        Bukkit.getScheduler().runTaskTimer(this, dataStore::save, 20L * 60, 20L * 60);
+
+        for (String line : BANNER) {
+            getServer().getConsoleSender().sendMessage(ChatColor.YELLOW + line);
         }
-
-        getServer().getConsoleSender().sendMessage(ChatColor.YELLOW + "_________                     .__  __      __.__        __                ");
-        getServer().getConsoleSender().sendMessage(ChatColor.YELLOW + "\\_   ___ \\  ________________  |  |/  \\    /  \\__| _____/  |_  ___________ ");
-        getServer().getConsoleSender().sendMessage(ChatColor.YELLOW + "/    \\  \\/ /  _ \\_  __ \\__  \\ |  |\\   \\/\\/   /  |/    \\   __\\/ __ \\_  __ \\");
-        getServer().getConsoleSender().sendMessage(ChatColor.YELLOW + "\\     \\___(  <_> )  | \\// __ \\|  |_\\        /|  |   |  \\  | \\  ___/|  | \\/");
-        getServer().getConsoleSender().sendMessage(ChatColor.YELLOW + " \\______  /\\____/|__|  (____  /____/\\__/\\  / |__|___|  /__|  \\___  >__|   ");
-        getServer().getConsoleSender().sendMessage(ChatColor.YELLOW + "        \\/                  \\/           \\/          \\/          \\/       ");
-
-        getCommand("coralwinter").setExecutor(new CoralWinterCommand());
-        getCommand("coralwinter").setTabCompleter(new CoralWinterTab());
-
-        Bukkit.getPluginManager().registerEvents(new PlayerListener(), this);
-
-        getLogger().info(ChatColor.GREEN + "[OK] CoralWinter v" + getDescription().getVersion() + " has been enabled successfully!");
     }
 
     @Override
     public void onDisable() {
-        getLogger().info("Disabling CoralWinter v" + getDescription().getVersion() + "...");
+        if (temporarySnow != null) temporarySnow.restoreAll();
+        if (adventCalendar != null) adventCalendar.closeAll();
+        if (playerListener != null) playerListener.shutdown();
+        if (dataStore != null) dataStore.save();
         instance = null;
-
-        getLogger().info(ChatColor.GREEN + "[OK] CoralWinter has been disabled successfully!");
     }
 
     public static CoralWinter getInstance() {
         return instance;
     }
 
-    public void initConfig() throws RuntimeException {
-        instance = this;
-        try {
-            config = new ConfigLoader(this);
-        } catch (Exception e) {
-            throw new RuntimeException(config.getMessages().getString("error.config_loading"));
-        }
-    }
-
     public static ConfigLoader getConfigLoader() {
         return config;
     }
 
-    private void checkPluginYML() {
-        if (!this.getDescription().getAuthors().contains("itzCrih") || !this.getDescription().getName().contains("CoralWinter")) {
-            for (int i = 0; i < 25; i++) {
-                Bukkit.getServer().broadcastMessage(ChatColor.RED + "Why are you changing the");
-                Bukkit.getServer().broadcastMessage(ChatColor.RED + "plugin.yml? ( ͡° ͜ʖ ͡°)╭∩╮");
-                Bukkit.getServer().broadcastMessage(ChatColor.RED + "weirdo");
-            }
-            Bukkit.getPluginManager().disablePlugin(this);
+    private boolean checkPluginYML() {
+        if (getDescription().getAuthors().contains("itzCrih") && getDescription().getName().contains("CoralWinter")) {
+            return true;
         }
+        Bukkit.broadcastMessage(ChatColor.RED + "Why are you changing the plugin.yml? ( ͡° ͜ʖ ͡°)╭∩╮ weirdo");
+        Bukkit.getPluginManager().disablePlugin(this);
+        return false;
     }
 
     private void makeItSnow() {
+        if (!config.getConfig().getBoolean("snow_fall.enabled")) return;
+
+        ThreadLocalRandom random = ThreadLocalRandom.current();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            Location playerLocation = player.getLocation();
-            Random random = new Random();
+            Location center = player.getLocation();
 
             for (int i = 0; i < 50; i++) {
-                double radius = 10;
-                double angle = random.nextDouble() * Math.PI * 2;
-                double offsetX = Math.cos(angle) * radius * random.nextDouble();
-                double offsetZ = Math.sin(angle) * radius * random.nextDouble();
+                double angle = random.nextDouble(Math.PI * 2);
+                double distance = random.nextDouble(10);
+                Location particle = center.clone().add(
+                        Math.cos(angle) * distance,
+                        2 + random.nextDouble(2),
+                        Math.sin(angle) * distance);
 
-                PacketContainer packet = protocolManager.createPacket(PacketType.Play.Server.WORLD_PARTICLES);
-                packet.getParticles().write(0, EnumWrappers.Particle.SNOW_SHOVEL);
-                packet.getFloat().write(0, (float) (playerLocation.getX() + offsetX));
-                packet.getFloat().write(1, (float) (playerLocation.getY() + 2 + random.nextDouble() * 2));
-                packet.getFloat().write(2, (float) (playerLocation.getZ() + offsetZ));
-                packet.getFloat().write(3, (float) 0);
-                packet.getFloat().write(4, -0.05f);
-                packet.getFloat().write(5, (float) 0);
-                packet.getFloat().write(6, 0.1f);
-                packet.getIntegers().write(0, 1);
-
-                protocolManager.sendServerPacket(player, packet);
+                Compat.show(player, particle, Compat.Visual.SNOWFALL, 0F, -0.05F, 0F, 0.1F, 1);
             }
         }
     }

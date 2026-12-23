@@ -4,7 +4,7 @@
 #   \     \___(  <_> )  | \// __ \|  |_\        /|  |   |  \  | \  ___/|  | \/
 #    \______  /\____/|__|  (____  /____/\__/\  / |__|___|  /__|  \___  >__|
 #           \/                  \/           \/          \/          \/
-# CoralWinter v1.9-SNAPSHOT by itzCrih
+# CoralWinter v2.0-SNAPSHOT by itzCrih
 # https://github.com/itzCrih/CoralWinter
 
 # Language personalization
@@ -14,6 +14,11 @@ errors:
   command_disabled: "&cThis command has been disabled from the configuration!"
   player_not_found: "&cPlayer '%target%' not found!"
   maximum_amount: "&cYou have reached the maximum amount of snowballs!"
+  ability_cooldown: "&cWait %time_remaining% seconds before using this ability again!"
+  players_only: "&cThis command can only be executed by players"
+  unknown_subcommand: "&cUnknown subcommand."
+  inventory_full: "&cYour inventory is full!"
+  already_adding_snow: "&cSnow is already being added, please wait."
 
 commands:
   reloaded_successfully: "&7The &bconfigurations &7has been &breloaded &7successfully!"
@@ -23,3 +28,24 @@ commands:
   snow_end: "&7The magical snow has stopped."
   adding_snow: "&7Adding snow in progress... may take a while."
   successfully_added_snow: "&7Snow has been added &bsuccessfully&7!"
+  stats: "&7Snowballs landed: &b%hits% &7- taken: &b%taken%"
+  top_header: "&b&l====[ Snowball champions ]===="
+  top_entry: "&3%position%. &f%player% &7- &b%hits% hits"
+  top_empty: "&7Nobody has been hit by a snowball yet."
+
+advent:
+  title: "&4&lAdvent Calendar"
+  day_name: "&c&lDecember %day%"
+  info_name: "&b&lYour snowball fight"
+  available: "&aClick to open!"
+  claimed: "&7You already opened this door."
+  locked: "&8This door is still closed."
+  missed: "&cYou missed this door."
+  opened: "&7You opened door &b%day%&7. Enjoy your present!"
+  inventory_full: "&cFree up some inventory space to get your present!"
+  reminder: "&7Your advent present is waiting! Open it with &b/cw advent&7."
+
+holiday:
+  title: "&c&lHappy &a&lHolidays"
+  countdown: "&f%days% days until Christmas"
+  today: "&fMerry Christmas!"

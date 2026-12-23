@@ -4,7 +4,7 @@
 #   \     \___(  <_> )  | \// __ \|  |_\        /|  |   |  \  | \  ___/|  | \/
 #    \______  /\____/|__|  (____  /____/\__/\  / |__|___|  /__|  \___  >__|
 #           \/                  \/           \/          \/          \/
-# CoralWinter v1.9-SNAPSHOT by itzCrih
+# CoralWinter v2.0-SNAPSHOT by itzCrih
 # https://github.com/itzCrih/CoralWinter
 
 # Configuration
@@ -33,6 +33,7 @@ santashovel:
   right_click_ability_enabled: true
   # What sound should we play whenever you break snow with your shovel?
   sound_when_breaking: NOTE_PIANO
+  ability_cooldown: 50
   disable_drop: true
   disable_pickup: true
 
@@ -52,11 +53,18 @@ snowball:
   enable_limit: true
   # How many snowballs should the player have as maximum amount?
   max_limit: 16
+  trail: true
+  impact_snow:
+    enabled: true
+    radius: 2
+    seconds: 5
   # Whenever you get hit by a snowball knockback values
   snowball_knockback:
     enabled: true
     horizontal: 1.3
     vertical: 3.3
+
+snow_respawn_seconds: 7
 
 # Block protection settings
 world_protection:
@@ -77,4 +85,29 @@ snow_command:
 # Snowfall settings
 snow_fall:
   # Should we enable this feature?
-  enabled: true # [!] You need ProtocolLib to successfully run this feature
+  enabled: true
+
+advent_calendar:
+  enabled: true
+  timezone: Europe/Rome
+  catch_up: true
+  join_reminder: true
+  rewards:
+    default:
+      items: ["COOKIE:5"]
+      commands: []
+    '6':
+      items: ["PUMPKIN_PIE:8"]
+      commands: []
+    '13':
+      items: ["GOLDEN_APPLE:2"]
+      commands: []
+    '24':
+      items: ["CAKE", "GOLDEN_APPLE:3"]
+      commands: []
+    '25':
+      items: ["CAKE", "GOLDEN_APPLE:8", "COOKIE:25"]
+      commands: []
+
+holiday:
+  join_title: true

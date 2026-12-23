@@ -3,9 +3,9 @@
 name: CoralWinter
 version: '${project.version}'
 main: it.itzcrih.coralwinter.CoralWinter
+api-version: '1.13'
 authors: [itzCrih]
 description: CoralMC Snowball fight replica
-softdepend: [ProtocolLib]
 commands:
   coralwinter:
     description: CoralWinter main command
@@ -28,3 +28,7 @@ permissions:
     default: op
   coralwinter.command.version:
     default: op
+  coralwinter.command.advent:
+    default: true
+  coralwinter.command.top:
+    default: true

@@ -6,7 +6,6 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.enchantments.Enchantment;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,68 +17,55 @@ import java.util.List;
  */
 
 public class SantaShovel {
-    private static final String HIDDEN_MARKER = "\u200B" + ChatColor.BLACK + "coralwinter_santa_shovel";
+    private static final String MARKER_ID = "coralwinter_santa_shovel";
+    private static final String HIDDEN_MARKER = "\u200B" + ChatColor.BLACK + MARKER_ID;
 
-    public void giveSantaShovel(Player player) {
-        if (hasSantaShovel(player)) {
-            return;
-        }
-        player.getInventory().addItem(createSantaShovel());
+    private SantaShovel() {
     }
 
-    public boolean hasSantaShovel(Player player) {
-        for (ItemStack it : player.getInventory().getContents()) {
-            if (isSantaShovel(it)) return true;
+    public static boolean give(Player player) {
+        if (has(player)) return true;
+        return player.getInventory().addItem(create()).isEmpty();
+    }
+
+    public static boolean has(Player player) {
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (isSantaShovel(item)) return true;
         }
         return false;
     }
 
-    public boolean isSantaShovel(ItemStack item) {
-        if (item == null) return false;
-        if (!item.hasItemMeta()) return false;
+    public static boolean isSantaShovel(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) return false;
 
         ItemMeta meta = item.getItemMeta();
-        if (meta.hasLore()) {
-            List<String> lore = meta.getLore();
-            for (String line : lore) {
-                if (HIDDEN_MARKER.equals(line)) return true;
-            }
-        }
-        return false;
+        return meta.hasLore() && meta.getLore().stream().anyMatch(line -> ChatColor.stripColor(line).contains(MARKER_ID));
     }
 
-    public ItemStack createSantaShovel() {
-        String spadeTypeName = CoralWinter.getConfigLoader().getConfig().getString("santashovel.type");
-        Material spadeType = Material.getMaterial(spadeTypeName);
+    public static Material getType() {
+        String name = CoralWinter.getConfigLoader().getConfig().getString("santashovel.type");
+        Material type = Compat.material(name);
+        return type != null ? type : Compat.material("DIAMOND_SHOVEL");
+    }
 
-        if (spadeType == null) {
-            CoralWinter.getInstance().getLogger().severe("[!] Invalid material");
-            spadeType = Material.DIAMOND_SPADE;
-        }
-
-        ItemStack santaShovel = new ItemStack(spadeType, 1);
-        ItemMeta meta = santaShovel.getItemMeta();
+    private static ItemStack create() {
+        ItemStack shovel = new ItemStack(getType(), 1);
+        ItemMeta meta = shovel.getItemMeta();
 
         String displayName = CoralWinter.getConfigLoader().getConfig().getString("santashovel.display_name");
-        List<String> lore = new ArrayList<>(CoralWinter.getConfigLoader().getConfig().getStringList("santashovel.lore"));
+        meta.setDisplayName(ChatUtils.colorize(displayName));
 
-        meta.setDisplayName(displayName != null ? ChatUtils.colorize(displayName) : "Santa's Shovel");
-        if (lore != null && !lore.isEmpty()) {
-            meta.setLore(ChatUtils.colorize(lore));
-        } else {
-            meta.setLore(new ArrayList<String>());
-        }
-
-        List<String> newLore = meta.getLore();
-        newLore.add(HIDDEN_MARKER);
-        meta.setLore(newLore);
+        List<String> lore = new ArrayList<>(ChatUtils.colorize(
+                CoralWinter.getConfigLoader().getConfig().getStringList("santashovel.lore")));
+        lore.add(HIDDEN_MARKER);
+        meta.setLore(lore);
 
         if (CoralWinter.getConfigLoader().getConfig().getBoolean("santashovel.enable_glow")) {
-            meta.addEnchant(Enchantment.DURABILITY, 3, true);
+            Compat.addGlow(meta, 3);
         }
 
-        meta.spigot().setUnbreakable(true);
-        santaShovel.setItemMeta(meta);
-        return santaShovel;
+        Compat.setUnbreakable(meta);
+        shovel.setItemMeta(meta);
+        return shovel;
     }
 }

@@ -1,11 +1,16 @@
 package it.itzcrih.coralwinter.config;
 
+import it.itzcrih.coralwinter.utils.ChatUtils;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 
 /**
  * <a href="https://github.com/itzCrih/CoralWinter">CoralWinter</a>
@@ -21,42 +26,27 @@ public class ConfigLoader {
 
     public ConfigLoader(JavaPlugin plugin) {
         this.plugin = plugin;
-        reloadConfig();
-        reloadMessages();
+        reload();
     }
 
-    public void reloadConfig() {
-        File configFile = new File(plugin.getDataFolder(), "settings.yml");
-        if (!configFile.exists()) {
-            plugin.saveResource("settings.yml", false);
+    public void reload() {
+        config = load("settings.yml");
+        messages = load("messages.yml");
+    }
+
+    private FileConfiguration load(String name) {
+        File file = new File(plugin.getDataFolder(), name);
+        if (!file.exists()) {
+            plugin.saveResource(name, false);
         }
-        config = YamlConfiguration.loadConfiguration(configFile);
-    }
-
-    public void saveConfig() {
-        File configFile = new File(plugin.getDataFolder(), "settings.yml");
-        try {
-            config.save(configFile);
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        try (InputStream in = plugin.getResource(name);
+             Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+            yaml.setDefaults(YamlConfiguration.loadConfiguration(reader));
         } catch (IOException e) {
-            e.printStackTrace();
+            plugin.getLogger().warning("Could not read default " + name + ": " + e.getMessage());
         }
-    }
-
-    public void reloadMessages() {
-        File messagesFile = new File(plugin.getDataFolder(), "messages.yml");
-        if (!messagesFile.exists()) {
-            plugin.saveResource("messages.yml", false);
-        }
-        messages = YamlConfiguration.loadConfiguration(messagesFile);
-    }
-
-    public void saveMessages() {
-        File messagesFile = new File(plugin.getDataFolder(), "messages.yml");
-        try {
-            messages.save(messagesFile);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        return yaml;
     }
 
     public FileConfiguration getConfig() {
@@ -65,5 +55,9 @@ public class ConfigLoader {
 
     public FileConfiguration getMessages() {
         return messages;
+    }
+
+    public String getMessage(String path) {
+        return ChatUtils.colorize(messages.getString(path, path));
     }
 }
